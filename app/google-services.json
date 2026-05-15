@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "241458389520",
+    "project_id": "efoy-money",
+    "storage_bucket": "efoy-money.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:241458389520:android:a302087f60a1c4c53ae095",
+        "android_client_info": {
+          "package_name": "com.efoy.money"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC9MXaNAkkY0BZUrFqqxkxmoGl6QVuOxeA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
