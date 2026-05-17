@@ -77,9 +77,16 @@ fun ProfileScreen(
                     ) {
                         if (authState.isLoading) {
                             CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = PrimaryGreen)
+                        } else if (authState.profileImageUrl.isNullOrEmpty()) {
+                            Icon(
+                                imageVector = Icons.Default.Person,
+                                contentDescription = "Profile Picture",
+                                modifier = Modifier.fillMaxSize().padding(16.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         } else {
                             AsyncImage(
-                                model = if (authState.profileImageUrl.isNullOrEmpty()) Icons.Default.Person else authState.profileImageUrl,
+                                model = authState.profileImageUrl,
                                 contentDescription = "Profile Picture",
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = androidx.compose.ui.layout.ContentScale.Crop
