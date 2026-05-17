@@ -27,7 +27,7 @@ class ExportReportUseCase @Inject constructor(
         val expense = transactions.filter { !it.isIncome }.sumOf { it.amount }
         
         return """
-            EFOY MONEY MANAGER - FINANCIAL SUMMARY
+            EFOY MONEY - FINANCIAL SUMMARY
             Generated on: ${java.util.Date()}
             ------------------------------------
             Total Income: $income
