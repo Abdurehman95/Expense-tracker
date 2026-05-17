@@ -84,7 +84,7 @@ fun BalanceCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     BalanceStat(
-                        label = "Monthly Income",
+                        label = "Income",
                         amount = monthlyIncome,
                         icon = Icons.Default.ArrowUpward,
                         iconColor = IncomeGreen
@@ -98,7 +98,7 @@ fun BalanceCard(
                     )
                     
                     BalanceStat(
-                        label = "Monthly Expenses",
+                        label = "Expenses",
                         amount = monthlyExpenses,
                         icon = Icons.Default.ArrowDownward,
                         iconColor = ExpenseRed
@@ -112,7 +112,7 @@ fun BalanceCard(
                     )
 
                     BalanceStat(
-                        label = "Remaining Budget",
+                        label = "Remaining",
                         amount = remainingBudget,
                         icon = Icons.Filled.Add,
                         iconColor = PrimaryGreen
@@ -156,4 +156,4 @@ private fun BalanceStat(
 }
 
 // Color constant for consistency with theme but slightly local override if needed
-val PrimaryGreen = Color(0xFF00C853)
+val PrimaryGreen = Color(0xFF10B981)
