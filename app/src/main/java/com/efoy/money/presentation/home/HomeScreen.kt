@@ -78,7 +78,7 @@ fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "Efoy Money Manager",
+                        text = "Efoy Money",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onBackground,
                         fontWeight = FontWeight.Bold
@@ -110,6 +110,8 @@ fun HomeScreen(
                 status = state.healthStatus,
                 insight = state.healthInsight
             )
+
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Quick Stats
             QuickStatsSection(
@@ -184,7 +186,7 @@ fun HomeScreen(
             Spacer(modifier = Modifier.height(16.dp))
             
             
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(100.dp))
         }
     }
 }
@@ -300,7 +302,7 @@ fun QuickStatsSection(dailyAverage: Double, monthlySavings: Double, spendingTren
 @Composable
 fun StatCard(label: String, value: String, icon: ImageVector, color: Color, modifier: Modifier = Modifier) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
         shape = RoundedCornerShape(16.dp),
         modifier = modifier
     ) {
@@ -323,7 +325,7 @@ fun InsightsSection(insights: List<String>) {
         } else {
             insights.forEach { insight ->
                 Surface(
-                    color = PrimaryGreen.copy(alpha = 0.1f),
+                    color = PrimaryGreen.copy(alpha = 0.2f),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
                 ) {
@@ -346,7 +348,7 @@ fun ChartsSection(transactions: List<com.efoy.money.domain.model.Transaction>, b
         Row(modifier = Modifier.fillMaxWidth().height(150.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             // Mock Pie Chart Area
             Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.weight(1f).fillMaxHeight()
             ) {
@@ -361,7 +363,7 @@ fun ChartsSection(transactions: List<com.efoy.money.domain.model.Transaction>, b
             }
             // Mock Line Chart Area
             Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.weight(1f).fillMaxHeight()
             ) {
