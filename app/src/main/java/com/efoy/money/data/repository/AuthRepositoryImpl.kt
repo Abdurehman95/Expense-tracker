@@ -11,10 +11,32 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
+import android.content.Context
+
 class AuthRepositoryImpl @Inject constructor(
+    private val context: Context,
     private val firebaseAuth: FirebaseAuth,
     private val storage: FirebaseStorage
 ) : AuthRepository {
+
+    private val prefs = context.getSharedPreferences("efoy_profile_prefs", Context.MODE_PRIVATE)
+
+    private fun saveUriToInternalStorage(uri: android.net.Uri, uid: String): String? {
+        return try {
+            val inputStream = context.contentResolver.openInputStream(uri) ?: return null
+            val file = java.io.File(context.filesDir, "profile_$uid.jpg")
+            val outputStream = java.io.FileOutputStream(file)
+            inputStream.use { input ->
+                outputStream.use { output ->
+                    input.copyTo(output)
+                }
+            }
+            file.absolutePath
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
 
     override fun isUserLoggedInFlow(): Flow<Boolean> = callbackFlow {
         val listener = FirebaseAuth.AuthStateListener { auth ->
@@ -27,20 +49,41 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override fun getProfileImageUrl(): String? {
-        return firebaseAuth.currentUser?.photoUrl?.toString()
+        val uid = firebaseAuth.currentUser?.uid ?: return null
+        val firebasePhotoUrl = firebaseAuth.currentUser?.photoUrl?.toString()
+        if (!firebasePhotoUrl.isNullOrEmpty() && firebasePhotoUrl.startsWith("http")) {
+            return firebasePhotoUrl
+        }
+        val localPath = prefs.getString("profile_image_$uid", null)
+        if (localPath != null) {
+            val file = java.io.File(localPath)
+            if (file.exists()) {
+                return android.net.Uri.fromFile(file).toString()
+            }
+        }
+        return firebasePhotoUrl
     }
 
     override suspend fun updateProfileImage(uri: android.net.Uri): Result<String> {
         return try {
             val uid = firebaseAuth.currentUser?.uid ?: return Result.failure(Exception("Not logged in"))
-            val ref = storage.reference.child("profile_images/$uid.jpg")
-            ref.putFile(uri).await()
-            val downloadUrl = ref.downloadUrl.await()
+            val localPath = saveUriToInternalStorage(uri, uid)
+            if (localPath != null) {
+                prefs.edit().putString("profile_image_$uid", localPath).apply()
+            }
+            var urlString = localPath?.let { android.net.Uri.fromFile(java.io.File(it)).toString() } ?: uri.toString()
+            try {
+                val ref = storage.reference.child("profile_images/$uid.jpg")
+                ref.putFile(uri).await()
+                urlString = ref.downloadUrl.await().toString()
+            } catch (storageException: Exception) {
+                storageException.printStackTrace()
+            }
             val profileUpdates = UserProfileChangeRequest.Builder()
-                .setPhotoUri(downloadUrl)
+                .setPhotoUri(android.net.Uri.parse(urlString))
                 .build()
             firebaseAuth.currentUser?.updateProfile(profileUpdates)?.await()
-            Result.success(downloadUrl.toString())
+            Result.success(urlString)
         } catch (e: Exception) {
             Result.failure(e)
         }
