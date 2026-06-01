@@ -38,10 +38,18 @@ class FinanceRepositoryImpl @Inject constructor(
         dao.insertBudget(budget)
     }
 
+    override suspend fun deleteBudget(budget: BudgetEntity) {
+        dao.deleteBudget(budget)
+    }
+
     override fun getAllSavingsGoals(): Flow<List<SavingsGoalEntity>> = dao.getAllSavingsGoals()
 
     override suspend fun insertSavingsGoal(goal: SavingsGoalEntity) {
         dao.insertSavingsGoal(goal)
+    }
+
+    override suspend fun deleteSavingsGoal(goal: SavingsGoalEntity) {
+        dao.deleteSavingsGoal(goal)
     }
 
     override fun getAllAchievements(): Flow<List<com.efoy.money.data.local.entity.AchievementEntity>> = dao.getAllAchievements()

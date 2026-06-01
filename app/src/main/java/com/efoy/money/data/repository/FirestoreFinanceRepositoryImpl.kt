@@ -42,11 +42,26 @@ class FirestoreFinanceRepositoryImpl @Inject constructor(
     }
 
     override suspend fun insertTransaction(transaction: Transaction) {
-        userDoc?.collection("transactions")?.add(TransactionData.fromDomain(transaction))?.await()
+        val collection = userDoc?.collection("transactions") ?: return
+        val existingQuery = collection.whereEqualTo("date", transaction.date).get().await()
+        if (!existingQuery.isEmpty) {
+            existingQuery.documents.forEach { doc ->
+                doc.reference.set(TransactionData.fromDomain(transaction)).await()
+            }
+        } else {
+            collection.add(TransactionData.fromDomain(transaction)).await()
+        }
     }
 
     override suspend fun deleteTransaction(transaction: Transaction) {
-        // Implementation for deletion would require transaction ID
+        val query = userDoc?.collection("transactions")
+            ?.whereEqualTo("title", transaction.title)
+            ?.whereEqualTo("amount", transaction.amount)
+            ?.whereEqualTo("date", transaction.date)
+            ?.get()?.await()
+        query?.documents?.forEach { doc ->
+            doc.reference.delete().await()
+        }
     }
 
     override fun getTotalIncome(): Flow<Double?> {
@@ -83,6 +98,17 @@ class FirestoreFinanceRepositoryImpl @Inject constructor(
         userDoc?.collection("budgets")?.add(BudgetData.fromEntity(budget))?.await()
     }
 
+    override suspend fun deleteBudget(budget: BudgetEntity) {
+        val query = userDoc?.collection("budgets")
+            ?.whereEqualTo("category", budget.category)
+            ?.whereEqualTo("month", budget.month)
+            ?.whereEqualTo("year", budget.year)
+            ?.get()?.await()
+        query?.documents?.forEach { doc ->
+            doc.reference.delete().await()
+        }
+    }
+
     override fun getAllSavingsGoals(): Flow<List<SavingsGoalEntity>> = callbackFlow {
         val doc = userDoc
         if (doc == null) {
@@ -102,7 +128,20 @@ class FirestoreFinanceRepositoryImpl @Inject constructor(
     }
 
     override suspend fun insertSavingsGoal(goal: SavingsGoalEntity) {
-        userDoc?.collection("savings_goals")?.add(SavingsGoalData.fromEntity(goal))?.await()
+        val collection = userDoc?.collection("savings_goals") ?: return
+        val existing = collection.whereEqualTo("title", goal.title).get().await()
+        if (!existing.isEmpty) {
+            existing.documents.forEach { doc -> doc.reference.set(SavingsGoalData.fromEntity(goal)).await() }
+        } else {
+            collection.add(SavingsGoalData.fromEntity(goal)).await()
+        }
+    }
+
+    override suspend fun deleteSavingsGoal(goal: SavingsGoalEntity) {
+        val query = userDoc?.collection("savings_goals")
+            ?.whereEqualTo("title", goal.title)
+            ?.get()?.await()
+        query?.documents?.forEach { doc -> doc.reference.delete().await() }
     }
 
     override fun getAllAchievements(): Flow<List<com.efoy.money.data.local.entity.AchievementEntity>> = callbackFlow {
