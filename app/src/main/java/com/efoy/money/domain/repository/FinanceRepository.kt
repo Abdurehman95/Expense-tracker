@@ -13,10 +13,12 @@ interface FinanceRepository {
     // Budgets
     fun getAllBudgets(): Flow<List<com.efoy.money.data.local.entity.BudgetEntity>>
     suspend fun insertBudget(budget: com.efoy.money.data.local.entity.BudgetEntity)
-    
+    suspend fun deleteBudget(budget: com.efoy.money.data.local.entity.BudgetEntity)
+
     // Savings
     fun getAllSavingsGoals(): Flow<List<com.efoy.money.data.local.entity.SavingsGoalEntity>>
     suspend fun insertSavingsGoal(goal: com.efoy.money.data.local.entity.SavingsGoalEntity)
+    suspend fun deleteSavingsGoal(goal: com.efoy.money.data.local.entity.SavingsGoalEntity)
 
     // Gamification
     fun getAllAchievements(): Flow<List<com.efoy.money.data.local.entity.AchievementEntity>>

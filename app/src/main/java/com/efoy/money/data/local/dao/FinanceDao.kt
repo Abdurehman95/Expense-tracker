@@ -35,6 +35,9 @@ interface FinanceDao {
     @Update
     suspend fun updateBudget(budget: BudgetEntity)
 
+    @Delete
+    suspend fun deleteBudget(budget: BudgetEntity)
+
     // Savings
     @Query("SELECT * FROM savings_goals")
     fun getAllSavingsGoals(): Flow<List<SavingsGoalEntity>>
@@ -44,6 +47,9 @@ interface FinanceDao {
 
     @Update
     suspend fun updateSavingsGoal(goal: SavingsGoalEntity)
+
+    @Delete
+    suspend fun deleteSavingsGoal(goal: SavingsGoalEntity)
 
     // Achievements
     @Query("SELECT * FROM achievements ORDER BY dateEarned DESC")
