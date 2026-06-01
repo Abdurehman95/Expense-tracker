@@ -7,6 +7,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -116,25 +118,70 @@ fun RegisterScreen(
                 )
             )
 
+            val isPasswordLongEnough = password.length >= 6
+            val hasLetter = password.any { it.isLetter() }
+            val hasDigit = password.any { it.isDigit() }
+            val isPasswordValid = isPasswordLongEnough && hasLetter && hasDigit
+
+            if (password.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(start = 4.dp)
+                ) {
+                    val criteria = listOf(
+                        Pair("At least 6 characters", isPasswordLongEnough),
+                        Pair("Contains at least one letter", hasLetter),
+                        Pair("Contains at least one number", hasDigit)
+                    )
+                    criteria.forEach { (text, met) ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = if (met) Icons.Default.Check else Icons.Default.Close,
+                                contentDescription = null,
+                                tint = if (met) PrimaryGreen else Color(0xFFEF5350),
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = text,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (met) PrimaryGreen else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                            )
+                        }
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(32.dp))
 
             if (state.error != null) {
                 Text(text = state.error!!, color = Color.Red, modifier = Modifier.padding(bottom = 16.dp))
             }
 
+            val canRegister = name.trim().isNotEmpty() && email.trim().isNotEmpty() && isPasswordValid && !state.isLoading
+
             Button(
                 onClick = { viewModel.register(name.trim(), email.trim(), password.trim(), onRegisterSuccess) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PrimaryGreen,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant
+                ),
                 shape = RoundedCornerShape(16.dp),
-                enabled = !state.isLoading
+                enabled = canRegister
             ) {
                 if (state.isLoading) {
                     CircularProgressIndicator(color = Color.Black, modifier = Modifier.size(24.dp))
                 } else {
-                    Text(text = "Register", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text(
+                        text = "Register",
+                        color = if (canRegister) Color.Black else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp
+                    )
                 }
             }
 
