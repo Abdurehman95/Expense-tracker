@@ -37,9 +37,12 @@ import java.util.*
 @Composable
 fun ReportsScreen(
     onNavigate: (String) -> Unit,
-    viewModel: ReportsViewModel
+    viewModel: ReportsViewModel,
+    settingsViewModel: com.efoy.money.presentation.viewmodel.SettingsViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    val settingsState by settingsViewModel.state.collectAsState()
+    val currency = settingsState.currency
     val tabs = listOf("Analytics", "Insights", "Gamification", "Export")
 
     Scaffold(
@@ -113,10 +116,10 @@ fun ReportsScreen(
                     }
                 ) { targetTabIndex ->
                     when (targetTabIndex) {
-                        0 -> AnalyticsTab(state)
-                        1 -> InsightsTab(state)
+                        0 -> AnalyticsTab(state, currency)
+                        1 -> InsightsTab(state, currency)
                         2 -> GamificationTab(state)
-                        3 -> ExportTab()
+                        3 -> ExportTab(state.transactions)
                     }
                 }
             }
@@ -125,7 +128,7 @@ fun ReportsScreen(
 }
 
 @Composable
-fun AnalyticsTab(state: com.efoy.money.presentation.viewmodel.ReportsState) {
+fun AnalyticsTab(state: com.efoy.money.presentation.viewmodel.ReportsState, currency: String) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -135,13 +138,15 @@ fun AnalyticsTab(state: com.efoy.money.presentation.viewmodel.ReportsState) {
         ComparisonModule(
             title = "Monthly Expense",
             currentValue = state.totalExpense,
-            previousValue = state.prevMonthExpense
+            previousValue = state.prevMonthExpense,
+            currency = currency
         )
         Spacer(modifier = Modifier.height(16.dp))
         ComparisonModule(
             title = "Monthly Income",
             currentValue = state.totalIncome,
-            previousValue = state.prevMonthIncome
+            previousValue = state.prevMonthIncome,
+            currency = currency
         )
         Spacer(modifier = Modifier.height(24.dp))
         
@@ -153,7 +158,7 @@ fun AnalyticsTab(state: com.efoy.money.presentation.viewmodel.ReportsState) {
         Spacer(modifier = Modifier.height(16.dp))
         
         state.yearlyReport?.let { report ->
-            YearlyProgressCard(report)
+            YearlyProgressCard(report, currency)
         }
         
         Spacer(modifier = Modifier.height(100.dp))
@@ -161,7 +166,7 @@ fun AnalyticsTab(state: com.efoy.money.presentation.viewmodel.ReportsState) {
 }
 
 @Composable
-fun InsightsTab(state: com.efoy.money.presentation.viewmodel.ReportsState) {
+fun InsightsTab(state: com.efoy.money.presentation.viewmodel.ReportsState, currency: String) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -187,7 +192,7 @@ fun InsightsTab(state: com.efoy.money.presentation.viewmodel.ReportsState) {
         Spacer(modifier = Modifier.height(16.dp))
         
         // Dynamic Breakdown
-        BreakdownCard(state.spendingByCategory)
+        BreakdownCard(state.spendingByCategory, currency)
         
         Spacer(modifier = Modifier.height(100.dp))
     }
@@ -241,7 +246,8 @@ fun GamificationTab(state: com.efoy.money.presentation.viewmodel.ReportsState) {
 }
 
 @Composable
-fun ExportTab() {
+fun ExportTab(transactions: List<com.efoy.money.domain.model.Transaction>) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -255,7 +261,7 @@ fun ExportTab() {
         Spacer(modifier = Modifier.height(48.dp))
         
         Button(
-            onClick = { /* Export PDF */ },
+            onClick = { com.efoy.money.utils.ExportUtils.exportTransactionsToPdf(context, transactions) },
             modifier = Modifier.fillMaxWidth().height(56.dp),
             colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
             shape = RoundedCornerShape(16.dp)
@@ -268,7 +274,7 @@ fun ExportTab() {
         Spacer(modifier = Modifier.height(16.dp))
         
         OutlinedButton(
-            onClick = { /* Export CSV */ },
+            onClick = { com.efoy.money.utils.ExportUtils.exportTransactionsToCsv(context, transactions) },
             modifier = Modifier.fillMaxWidth().height(56.dp),
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.dp, PrimaryGreen)
@@ -350,7 +356,7 @@ fun UserRankCard(data: com.efoy.money.domain.usecase.GamificationData) {
 }
 
 @Composable
-fun YearlyProgressCard(report: com.efoy.money.domain.usecase.YearlyReport) {
+fun YearlyProgressCard(report: com.efoy.money.domain.usecase.YearlyReport, currency: String = "USD / ETB") {
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
         shape = RoundedCornerShape(24.dp),
@@ -360,7 +366,7 @@ fun YearlyProgressCard(report: com.efoy.money.domain.usecase.YearlyReport) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
                     Text(text = "Total Savings", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                    Text(text = "$${String.format("%.2f", report.totalSavings)}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = PrimaryGreen)
+                    Text(text = com.efoy.money.utils.CurrencyUtils.formatCurrency(report.totalSavings, currency), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = PrimaryGreen)
                 }
                 Icon(Icons.Default.Timeline, contentDescription = null, tint = PrimaryGreen)
             }
@@ -397,7 +403,7 @@ fun StatSmallCard(title: String, value: String, icon: androidx.compose.ui.graphi
 }
 
 @Composable
-fun BreakdownCard(spending: List<com.efoy.money.data.local.dao.CategorySpending>) {
+fun BreakdownCard(spending: List<com.efoy.money.data.local.dao.CategorySpending>, currency: String = "USD / ETB") {
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
         shape = RoundedCornerShape(24.dp),
@@ -410,7 +416,7 @@ fun BreakdownCard(spending: List<com.efoy.money.data.local.dao.CategorySpending>
                 spending.sortedByDescending { it.total }.take(5).forEach { item ->
                     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(text = item.category, style = MaterialTheme.typography.bodyMedium)
-                        Text(text = "$${String.format("%.2f", item.total)}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                        Text(text = com.efoy.money.utils.CurrencyUtils.formatCurrency(item.total, currency), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                     }
                     Divider(color = Color.Gray.copy(alpha = 0.1f))
                 }

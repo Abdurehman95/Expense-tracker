@@ -38,12 +38,21 @@ fun AddTransactionScreen(
     var amount by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
     var isIncome by remember { mutableStateOf(false) }
-    var selectedCategory by remember { mutableStateOf("Food") }
+    var selectedCategory by remember { mutableStateOf("Grocery") }
+    var showCalculator by remember { mutableStateOf(false) }
 
-    val categories = if (isIncome) {
-        listOf("Salary", "Freelancing", "Investment", "Gift", "Other")
-    } else {
-        listOf("Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Other")
+    val incomeCategories = listOf("Paycheck", "Gift", "Salary", "Freelancing", "Interest", "Other")
+    val expenseCategories = listOf("Grocery", "Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Other")
+    val categories = if (isIncome) incomeCategories else expenseCategories
+
+    if (showCalculator) {
+        CalculatorBottomSheet(
+            onDismiss = { showCalculator = false },
+            onResult = { result ->
+                amount = result
+                showCalculator = false
+            }
+        )
     }
 
     Scaffold(
@@ -125,14 +134,20 @@ fun AddTransactionScreen(
                 ToggleButton(
                     text = "Expense",
                     isSelected = !isIncome,
-                    onClick = { isIncome = false },
+                    onClick = { 
+                        isIncome = false
+                        selectedCategory = "Grocery"
+                    },
                     selectedColor = ExpenseRed,
                     modifier = Modifier.weight(1f)
                 )
                 ToggleButton(
                     text = "Income",
                     isSelected = isIncome,
-                    onClick = { isIncome = true },
+                    onClick = { 
+                        isIncome = true
+                        selectedCategory = "Paycheck"
+                    },
                     selectedColor = IncomeGreen,
                     modifier = Modifier.weight(1f)
                 )
@@ -140,20 +155,43 @@ fun AddTransactionScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Title Input
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it },
-                label = { Text("Description (e.g. Lunch)") },
+            // Title Input + Calculator Button
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = TextFieldDefaults.outlinedTextFieldColors(
-                    focusedBorderColor = PrimaryGreen,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Description (e.g. Lunch)") },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = TextFieldDefaults.outlinedTextFieldColors(
+                        focusedBorderColor = PrimaryGreen,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface
+                    )
                 )
-            )
+                // Calculator icon button
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(PrimaryGreen.copy(alpha = 0.15f))
+                        .border(1.dp, PrimaryGreen.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+                        .clickable { showCalculator = true },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Calculate,
+                        contentDescription = "Open Calculator",
+                        tint = PrimaryGreen,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(32.dp))
 
@@ -209,6 +247,219 @@ fun AddTransactionScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CalculatorBottomSheet(
+    onDismiss: () -> Unit,
+    onResult: (String) -> Unit
+) {
+    var expression by remember { mutableStateOf("") }
+    var displayValue by remember { mutableStateOf("0") }
+    var justEvaluated by remember { mutableStateOf(false) }
+
+    fun evaluate(expr: String): String {
+        return try {
+            // Simple expression evaluator supporting +, -, *, /
+            val tokens = mutableListOf<String>()
+            var current = ""
+            for (ch in expr) {
+                if (ch in listOf('+', '-', '*', '/') && current.isNotEmpty()) {
+                    tokens.add(current); tokens.add(ch.toString()); current = ""
+                } else {
+                    current += ch
+                }
+            }
+            if (current.isNotEmpty()) tokens.add(current)
+            // First pass: * and /
+            val mid = mutableListOf<String>()
+            var i = 0
+            while (i < tokens.size) {
+                if ((tokens[i] == "*" || tokens[i] == "/") && mid.isNotEmpty()) {
+                    val a = mid.removeLast().toDouble()
+                    val b = tokens[i + 1].toDouble()
+                    mid.add(if (tokens[i] == "*") (a * b).toString() else (a / b).toString())
+                    i += 2
+                } else {
+                    mid.add(tokens[i]); i++
+                }
+            }
+            // Second pass: + and -
+            var result = mid[0].toDouble()
+            var j = 1
+            while (j < mid.size) {
+                val op = mid[j]; val b = mid[j + 1].toDouble()
+                result = if (op == "+") result + b else result - b
+                j += 2
+            }
+            val long = result.toLong()
+            if (result == long.toDouble()) long.toString() else "%.2f".format(result)
+        } catch (e: Exception) {
+            "Error"
+        }
+    }
+
+    fun onKey(key: String) {
+        when (key) {
+            "C" -> { expression = ""; displayValue = "0"; justEvaluated = false }
+            "⌫" -> {
+                if (expression.isNotEmpty()) {
+                    expression = expression.dropLast(1)
+                    displayValue = expression.ifEmpty { "0" }
+                }
+                justEvaluated = false
+            }
+            "=" -> {
+                if (expression.isNotEmpty()) {
+                    val result = evaluate(expression)
+                    displayValue = result
+                    if (result != "Error") {
+                        expression = result
+                        justEvaluated = true
+                    }
+                }
+            }
+            "+", "-", "*", "/" -> {
+                if (justEvaluated) justEvaluated = false
+                if (expression.isNotEmpty() && expression.last() !in listOf('+', '-', '*', '/')) {
+                    expression += key
+                    displayValue = expression
+                }
+            }
+            "." -> {
+                // Only add a decimal if last number segment doesn't already have one
+                val lastSegment = expression.split("+", "-", "*", "/").last()
+                if (!lastSegment.contains(".")) {
+                    if (justEvaluated) { expression = "0"; justEvaluated = false }
+                    expression += if (expression.isEmpty() || expression.last() in listOf('+', '-', '*', '/')) "0." else "."
+                    displayValue = expression
+                }
+            }
+            else -> {
+                if (justEvaluated) { expression = ""; justEvaluated = false }
+                expression += key
+                displayValue = expression
+            }
+        }
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Display
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Column(horizontalAlignment = Alignment.End) {
+                    if (expression != displayValue && expression.isNotEmpty()) {
+                        Text(
+                            text = expression,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
+                    Text(
+                        text = displayValue,
+                        style = MaterialTheme.typography.headlineLarge.copy(
+                            fontSize = 40.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Buttons grid
+            val rows = listOf(
+                listOf("C", "⌫", "%", "/"),
+                listOf("7", "8", "9", "*"),
+                listOf("4", "5", "6", "-"),
+                listOf("1", "2", "3", "+"),
+                listOf(".", "0", "=", "✓")
+            )
+
+            rows.forEach { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    row.forEach { key ->
+                        val isOperator = key in listOf("+", "-", "*", "/", "%")
+                        val isEquals = key == "="
+                        val isConfirm = key == "✓"
+                        val isClear = key == "C"
+                        val isDelete = key == "⌫"
+
+                        val bgColor = when {
+                            isConfirm -> PrimaryGreen
+                            isEquals -> PrimaryGreen.copy(alpha = 0.25f)
+                            isOperator -> MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                            isClear -> MaterialTheme.colorScheme.error.copy(alpha = 0.15f)
+                            isDelete -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        }
+                        val textColor = when {
+                            isConfirm -> Color.Black
+                            isOperator || isEquals -> PrimaryGreen
+                            isClear -> MaterialTheme.colorScheme.error
+                            else -> MaterialTheme.colorScheme.onSurface
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .aspectRatio(1.2f)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(bgColor)
+                                .clickable {
+                                    if (key == "✓") {
+                                        val result = if (justEvaluated) displayValue
+                                        else evaluate(expression)
+                                        if (result != "Error" && result.isNotEmpty()) onResult(result)
+                                    } else if (key == "%") {
+                                        val num = expression.toDoubleOrNull()
+                                        if (num != null) { expression = (num / 100).toString(); displayValue = expression }
+                                    } else {
+                                        onKey(key)
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = key,
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 20.sp
+                                ),
+                                color = textColor
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+        }
+    }
+}
+
 @Composable
 fun ToggleButton(
     text: String,
@@ -253,11 +504,19 @@ fun CategoryItem(
             .padding(12.dp)
     ) {
         val icon = when (name) {
-            "Food" -> Icons.Default.Restaurant
-            "Transport" -> Icons.Default.DirectionsCar
-            "Shopping" -> Icons.Default.ShoppingBag
+            "Paycheck" -> Icons.Default.AccountBalance
+            "Gift" -> Icons.Default.Redeem
             "Salary" -> Icons.Default.Payments
             "Freelancing" -> Icons.Default.Work
+            "Interest" -> Icons.Default.TrendingUp
+            "Grocery" -> Icons.Default.ShoppingCart
+            "Food" -> Icons.Default.Restaurant
+            "Transport" -> Icons.Default.DirectionsBus
+            "Shopping" -> Icons.Default.ShoppingBag
+            "Bills" -> Icons.Default.Receipt
+            "Entertainment" -> Icons.Default.Movie
+            "Health" -> Icons.Default.Favorite
+            "Investment" -> Icons.Default.ShowChart
             else -> Icons.Default.Category
         }
         Icon(

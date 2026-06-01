@@ -12,6 +12,7 @@ import com.efoy.money.presentation.auth.ForgotPasswordScreen
 import com.efoy.money.presentation.auth.LoginScreen
 import com.efoy.money.presentation.auth.OnboardingScreen
 import com.efoy.money.presentation.auth.RegisterScreen
+import com.efoy.money.presentation.auth.SplashScreen
 import com.efoy.money.presentation.home.HomeScreen
 import com.efoy.money.presentation.viewmodel.AuthViewModel
 import com.efoy.money.presentation.viewmodel.TransactionViewModel
@@ -21,13 +22,7 @@ fun EfoyNavHost(settingsViewModel: com.efoy.money.presentation.viewmodel.Setting
     val authViewModel: AuthViewModel = hiltViewModel()
     val authState by authViewModel.state.collectAsState()
     val navController = rememberNavController()
-    
-    // Use a stable start destination to prevent NavHost resets
-    // We determine the start destination based on the initial state
-    val startDestination = remember { 
-        if (authViewModel.repository.isUserLoggedIn()) "home" else "onboarding" 
-    }
-    
+
     // Reactively handle logout
     androidx.compose.runtime.LaunchedEffect(authState.isUserLoggedIn) {
         if (!authState.isUserLoggedIn) {
@@ -36,11 +31,21 @@ fun EfoyNavHost(settingsViewModel: com.efoy.money.presentation.viewmodel.Setting
             }
         }
     }
-    
+
     NavHost(
-        navController = navController, 
-        startDestination = startDestination
+        navController = navController,
+        startDestination = "splash"
     ) {
+        composable("splash") {
+            SplashScreen(
+                onSplashFinished = {
+                    val dest = if (authViewModel.repository.isUserLoggedIn()) "home" else "onboarding"
+                    navController.navigate(dest) {
+                        popUpTo("splash") { inclusive = true }
+                    }
+                }
+            )
+        }
         composable("onboarding") {
             OnboardingScreen(
                 onGetStarted = { navController.navigate("register") },
@@ -87,7 +92,8 @@ fun EfoyNavHost(settingsViewModel: com.efoy.money.presentation.viewmodel.Setting
                         }
                     }
                 },
-                viewModel = hiltViewModel()
+                viewModel = hiltViewModel(),
+                settingsViewModel = settingsViewModel
             )
         }
         composable("budgets") {
@@ -101,7 +107,8 @@ fun EfoyNavHost(settingsViewModel: com.efoy.money.presentation.viewmodel.Setting
                         }
                     }
                 },
-                viewModel = hiltViewModel()
+                viewModel = hiltViewModel(),
+                settingsViewModel = settingsViewModel
             )
         }
         composable("savings") {
@@ -115,7 +122,8 @@ fun EfoyNavHost(settingsViewModel: com.efoy.money.presentation.viewmodel.Setting
                         }
                     }
                 },
-                viewModel = hiltViewModel()
+                viewModel = hiltViewModel(),
+                settingsViewModel = settingsViewModel
             )
         }
         composable("transactions") {
@@ -129,7 +137,8 @@ fun EfoyNavHost(settingsViewModel: com.efoy.money.presentation.viewmodel.Setting
                         }
                     }
                 },
-                viewModel = hiltViewModel()
+                viewModel = hiltViewModel(),
+                settingsViewModel = settingsViewModel
             )
         }
         composable("profile") {
