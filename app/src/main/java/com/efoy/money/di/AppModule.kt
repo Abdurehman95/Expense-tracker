@@ -75,11 +75,12 @@ object AppModule {
     @Provides
     @Singleton
     fun provideAuthRepository(
+        @ApplicationContext context: Context,
         firebaseAuth: FirebaseAuth?,
         storage: FirebaseStorage
     ): AuthRepository {
         return if (firebaseAuth != null) {
-            com.efoy.money.data.repository.AuthRepositoryImpl(firebaseAuth, storage)
+            com.efoy.money.data.repository.AuthRepositoryImpl(context, firebaseAuth, storage)
         } else {
             com.efoy.money.data.repository.MockAuthRepositoryImpl()
         }
