@@ -36,10 +36,12 @@ fun BalanceCard(
     ) {
         val isDark = isSystemInDarkTheme()
         val gradientColors = if (isDark) {
-            listOf(Color(0xFF1A237E), Color(0xFF121212))
+            listOf(Color(0xFF1E1E1E), Color(0xFF121212))
         } else {
-            listOf(Color(0xFF1A237E), Color(0xFF283593))
+            listOf(Color(0xFFF5F5F5), Color(0xFFE0E0E0))
         }
+        val textColor = if (isDark) Color.White else Color.Black
+        val textSecondaryColor = if (isDark) Color.White.copy(alpha = 0.7f) else Color.Black.copy(alpha = 0.6f)
 
         Box(
             modifier = Modifier
@@ -50,31 +52,31 @@ fun BalanceCard(
                 Text(
                     text = "TOTAL BALANCE",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.8f),
+                    color = textSecondaryColor,
                     letterSpacing = 1.sp
                 )
                 
                 Spacer(modifier = Modifier.height(8.dp))
                 
                 Row(verticalAlignment = Alignment.Bottom) {
+                    // Symbol + integer part
+                    val dotIndex = totalBalance.indexOfFirst { it == '.' }
+                    val intPart = if (dotIndex >= 0) totalBalance.substring(0, dotIndex) else totalBalance
+                    val fracPart = if (dotIndex >= 0) totalBalance.substring(dotIndex) else ""
                     Text(
-                        text = "$",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = Color.White,
-                        modifier = Modifier.padding(bottom = 4.dp)
-                    )
-                    Text(
-                        text = totalBalance.substringBefore("."),
+                        text = intPart,
                         style = MaterialTheme.typography.headlineLarge.copy(fontSize = 40.sp),
-                        color = Color.White,
+                        color = textColor,
                         fontWeight = FontWeight.Bold
                     )
-                    Text(
-                        text = "." + totalBalance.substringAfter("."),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = PrimaryGreen,
-                        modifier = Modifier.padding(bottom = 6.dp)
-                    )
+                    if (fracPart.isNotEmpty()) {
+                        Text(
+                            text = fracPart,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = PrimaryGreen,
+                            modifier = Modifier.padding(bottom = 6.dp)
+                        )
+                    }
                 }
                 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -87,35 +89,41 @@ fun BalanceCard(
                         label = "Income",
                         amount = monthlyIncome,
                         icon = Icons.Default.ArrowUpward,
-                        iconColor = IncomeGreen
+                        iconColor = IncomeGreen,
+                        textColor = textColor,
+                        textSecondaryColor = textSecondaryColor
                     )
                     
                     Divider(
                         modifier = Modifier
                             .height(40.dp)
                             .width(1.dp),
-                        color = Color.White.copy(alpha = 0.2f)
+                        color = textColor.copy(alpha = 0.15f)
                     )
                     
                     BalanceStat(
                         label = "Expenses",
                         amount = monthlyExpenses,
                         icon = Icons.Default.ArrowDownward,
-                        iconColor = ExpenseRed
+                        iconColor = ExpenseRed,
+                        textColor = textColor,
+                        textSecondaryColor = textSecondaryColor
                     )
 
                     Divider(
                         modifier = Modifier
                             .height(40.dp)
                             .width(1.dp),
-                        color = Color.White.copy(alpha = 0.2f)
+                        color = textColor.copy(alpha = 0.15f)
                     )
 
                     BalanceStat(
                         label = "Remaining",
                         amount = remainingBudget,
                         icon = Icons.Filled.Add,
-                        iconColor = PrimaryGreen
+                        iconColor = PrimaryGreen,
+                        textColor = textColor,
+                        textSecondaryColor = textSecondaryColor
                     )
                 }
             }
@@ -128,7 +136,9 @@ private fun BalanceStat(
     label: String,
     amount: String,
     icon: ImageVector,
-    iconColor: Color
+    iconColor: Color,
+    textColor: Color,
+    textSecondaryColor: Color
 ) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -142,14 +152,14 @@ private fun BalanceStat(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.8f)
+                color = textSecondaryColor
             )
         }
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "$$amount",
+            text = amount,
             style = MaterialTheme.typography.titleLarge,
-            color = Color.White,
+            color = textColor,
             fontWeight = FontWeight.SemiBold
         )
     }

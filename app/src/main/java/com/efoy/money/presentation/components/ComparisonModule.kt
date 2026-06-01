@@ -25,6 +25,7 @@ fun ComparisonModule(
     currentValue: Double,
     previousValue: Double,
     isCurrency: Boolean = true,
+    currency: String = "USD / ETB",
     modifier: Modifier = Modifier
 ) {
     val diff = currentValue - previousValue
@@ -51,13 +52,13 @@ fun ComparisonModule(
             ) {
                 Column {
                     Text(
-                        text = if (isCurrency) "$${String.format("%.2f", currentValue)}" else currentValue.toInt().toString(),
+                        text = if (isCurrency) com.efoy.money.utils.CurrencyUtils.formatCurrency(currentValue, currency) else currentValue.toInt().toString(),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "vs prev period: ${if (isCurrency) "$" else ""}${String.format("%.2f", previousValue)}",
+                        text = "vs prev period: ${if (isCurrency) com.efoy.money.utils.CurrencyUtils.formatCurrency(previousValue, currency) else previousValue.toString()}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
                     )
