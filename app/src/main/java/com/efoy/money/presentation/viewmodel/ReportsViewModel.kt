@@ -80,6 +80,12 @@ class ReportsViewModel @Inject constructor(
                 val income = transactions.filter { it.isIncome }.sumOf { it.amount }
                 val expense = transactions.filter { !it.isIncome }.sumOf { it.amount }
                 
+                // Calculate Spending by Category
+                val spendingByCategory = transactions
+                    .filter { !it.isIncome }
+                    .groupBy { it.category }
+                    .map { (cat, list) -> CategorySpending(cat, list.sumOf { it.amount }) }
+                
                 // Mock intensity data for now (could be calculated from transaction density)
                 val intensity = List(31) { (0..10).random() / 10f }
 
@@ -88,6 +94,7 @@ class ReportsViewModel @Inject constructor(
                     filteredTransactions = filtered,
                     totalIncome = income,
                     totalExpense = expense,
+                    spendingByCategory = spendingByCategory,
                     yearlyReport = yearly,
                     insights = insights,
                     gamification = gamification,
