@@ -38,10 +38,10 @@ fun BalanceCard(
         val gradientColors = if (isDark) {
             listOf(Color(0xFF1E1E1E), Color(0xFF121212))
         } else {
-            listOf(Color(0xFFF5F5F5), Color(0xFFE0E0E0))
+            listOf(com.efoy.money.presentation.theme.PrimaryGreen, Color(0xFF047857))
         }
-        val textColor = if (isDark) Color.White else Color.Black
-        val textSecondaryColor = if (isDark) Color.White.copy(alpha = 0.7f) else Color.Black.copy(alpha = 0.6f)
+        val textColor = Color.White
+        val textSecondaryColor = Color.White.copy(alpha = 0.8f)
 
         Box(
             modifier = Modifier

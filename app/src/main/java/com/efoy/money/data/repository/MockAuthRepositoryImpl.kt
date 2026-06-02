@@ -48,4 +48,16 @@ class MockAuthRepositoryImpl @Inject constructor() : AuthRepository {
     override fun logout() {
         mockProfileImageUrl = null
     }
+
+    override suspend fun sendPasswordResetEmail(email: String): Result<Unit> {
+        return Result.success(Unit)
+    }
+
+    override suspend fun sendEmailVerification(): Result<Unit> {
+        return Result.success(Unit)
+    }
+
+    override fun isEmailVerified(): Boolean {
+        return true
+    }
 }

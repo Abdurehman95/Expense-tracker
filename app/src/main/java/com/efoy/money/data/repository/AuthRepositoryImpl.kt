@@ -91,7 +91,11 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun login(email: String, password: String): Result<Unit> {
         return try {
-            firebaseAuth.signInWithEmailAndPassword(email, password).await()
+            val result = firebaseAuth.signInWithEmailAndPassword(email, password).await()
+            if (result.user?.isEmailVerified == false) {
+                firebaseAuth.signOut()
+                return Result.failure(Exception("Please verify your email address before logging in. Check your inbox."))
+            }
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -105,6 +109,8 @@ class AuthRepositoryImpl @Inject constructor(
                 .setDisplayName(name)
                 .build()
             result.user?.updateProfile(profileUpdates)?.await()
+            // Send email verification automatically after registration
+            result.user?.sendEmailVerification()?.await()
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -131,6 +137,29 @@ class AuthRepositoryImpl @Inject constructor(
 
     override fun getUserEmail(): String? {
         return firebaseAuth.currentUser?.email
+    }
+
+    override suspend fun sendPasswordResetEmail(email: String): Result<Unit> {
+        return try {
+            firebaseAuth.sendPasswordResetEmail(email).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun sendEmailVerification(): Result<Unit> {
+        return try {
+            firebaseAuth.currentUser?.sendEmailVerification()?.await()
+                ?: return Result.failure(Exception("No user logged in"))
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override fun isEmailVerified(): Boolean {
+        return firebaseAuth.currentUser?.isEmailVerified ?: false
     }
 
     override fun logout() {

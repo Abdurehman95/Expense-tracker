@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.efoy.money.presentation.theme.PrimaryGreen
@@ -31,6 +33,7 @@ fun RegisterScreen(
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var showVerificationSentDialog by remember { mutableStateOf(false) }
     val state by viewModel.state.collectAsState()
 
     Box(
@@ -162,7 +165,12 @@ fun RegisterScreen(
             val canRegister = name.trim().isNotEmpty() && email.trim().isNotEmpty() && isPasswordValid && !state.isLoading
 
             Button(
-                onClick = { viewModel.register(name.trim(), email.trim(), password.trim(), onRegisterSuccess) },
+                onClick = {
+                    viewModel.register(name.trim(), email.trim(), password.trim()) {
+                        // Registration successful — Firebase has sent a verification email
+                        showVerificationSentDialog = true
+                    }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
@@ -197,6 +205,65 @@ fun RegisterScreen(
                     Text(text = "Log In", color = PrimaryGreen, fontWeight = FontWeight.Bold)
                 }
             }
+        }
+
+        // Email Verification Sent Dialog
+        if (showVerificationSentDialog) {
+            AlertDialog(
+                onDismissRequest = { /* Don't dismiss on outside tap */ },
+                icon = {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = "Success",
+                        tint = PrimaryGreen,
+                        modifier = Modifier.size(48.dp)
+                    )
+                },
+                title = {
+                    Text(
+                        "Verify Your Email",
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center
+                    )
+                },
+                text = {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            "A verification email has been sent to:",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            email.trim(),
+                            fontWeight = FontWeight.Bold,
+                            color = PrimaryGreen,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            "Please check your inbox and verify your email before logging in.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                },
+                containerColor = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(24.dp),
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showVerificationSentDialog = false
+                            onRegisterSuccess()
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+                    ) {
+                        Text("Go to Login", color = Color.Black, fontWeight = FontWeight.Bold)
+                    }
+                }
+            )
         }
     }
 }

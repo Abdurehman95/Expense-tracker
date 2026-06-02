@@ -92,6 +92,7 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                 Image(
                     painter = painterResource(id = R.drawable.logo),
                     contentDescription = "Efoy Money Logo",
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                     modifier = Modifier
                         .size(88.dp)
                         .clip(CircleShape)

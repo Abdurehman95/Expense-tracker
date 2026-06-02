@@ -77,7 +77,8 @@ fun EfoyNavHost(settingsViewModel: com.efoy.money.presentation.viewmodel.Setting
         }
         composable("forgot_password") {
             ForgotPasswordScreen(
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                viewModel = authViewModel
             )
         }
         composable("home") {

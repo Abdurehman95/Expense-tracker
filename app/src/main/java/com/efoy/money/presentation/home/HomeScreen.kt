@@ -115,6 +115,7 @@ fun HomeScreen(
                         Image(
                             painter = painterResource(id = R.drawable.logo),
                             contentDescription = "Efoy Money Logo",
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                             modifier = Modifier.size(80.dp).clip(CircleShape)
                         )
                         Spacer(modifier = Modifier.width(12.dp))

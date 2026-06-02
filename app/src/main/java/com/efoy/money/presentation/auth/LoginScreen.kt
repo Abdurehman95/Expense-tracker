@@ -164,6 +164,7 @@ fun LoginScreen(
                                     negativeButtonText = "Use Password",
                                     fragmentActivity = activity,
                                     onSuccess = { 
+                                        viewModel.setBiometricLoggedIn()
                                         // Small delay to ensure biometric dialog is fully dismissed
                                         // before triggering navigation and state changes
                                         val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())

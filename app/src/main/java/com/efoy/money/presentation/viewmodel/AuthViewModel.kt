@@ -25,6 +25,11 @@ class AuthViewModel @Inject constructor(
     val repository: AuthRepository
 ) : ViewModel() {
 
+    // When true, the Firebase AuthStateListener will NOT override isUserLoggedIn.
+    // This prevents biometric login from being immediately undone by Firebase
+    // reporting currentUser == null (since fingerprint doesn't re-authenticate Firebase).
+    private var biometricOverride = false
+
     private val _state = MutableStateFlow(
         AuthState(
             isUserLoggedIn = repository.isUserLoggedIn(),
@@ -43,8 +48,13 @@ class AuthViewModel @Inject constructor(
     private fun observeAuthState() {
         viewModelScope.launch {
             repository.isUserLoggedInFlow().collect { loggedIn ->
-                _state.update { it.copy(isUserLoggedIn = loggedIn) }
+                // If biometric login was used, don't let Firebase override the state
+                if (!biometricOverride) {
+                    _state.update { it.copy(isUserLoggedIn = loggedIn) }
+                }
                 if (loggedIn) {
+                    // Firebase confirmed login, no longer need the override
+                    biometricOverride = false
                     refreshUser()
                 }
             }
@@ -57,9 +67,14 @@ class AuthViewModel @Inject constructor(
                 userName = repository.getUserName(),
                 userEmail = repository.getUserEmail(),
                 profileImageUrl = repository.getProfileImageUrl(),
-                isUserLoggedIn = repository.isUserLoggedIn()
+                isUserLoggedIn = repository.isUserLoggedIn() || biometricOverride
             )
         }
+    }
+
+    fun setBiometricLoggedIn() {
+        biometricOverride = true
+        _state.update { it.copy(isUserLoggedIn = true) }
     }
 
     fun updateProfileImage(uri: android.net.Uri) {
@@ -113,7 +128,25 @@ class AuthViewModel @Inject constructor(
         }
     }
 
+    fun forgotPassword(email: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            _state.update { it.copy(isLoading = true, error = null) }
+            val result = repository.sendPasswordResetEmail(email)
+            if (result.isSuccess) {
+                _state.update { it.copy(isLoading = false, isSuccess = true) }
+                onSuccess()
+            } else {
+                _state.update { it.copy(isLoading = false, error = result.exceptionOrNull()?.message) }
+            }
+        }
+    }
+
+    fun clearError() {
+        _state.update { it.copy(error = null) }
+    }
+
     fun logout() {
+        biometricOverride = false
         repository.logout()
         _state.update { it.copy(isUserLoggedIn = false, userName = null, userEmail = null, profileImageUrl = null) }
     }

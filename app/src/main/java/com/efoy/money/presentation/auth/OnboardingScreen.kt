@@ -31,10 +31,11 @@ fun OnboardingScreen(
 ) {
     val context = LocalContext.current
     
-    // In a real app, you'd get this from strings.xml or BuildConfig
-    // If the user hasn't provided it, this will need to be configured
+    // Google Sign-In configuration
+    // IMPORTANT: To make Google Sign-In work, you must replace "YOUR_WEB_CLIENT_ID"
+    // with the actual Web Client ID from your Firebase Console -> Authentication -> Sign-in method -> Google
     val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-        .requestIdToken("YOUR_WEB_CLIENT_ID") // Placeholder - user needs to replace this
+        .requestIdToken("241458389520-6jorrkcnu5pmhf680c2sdfuq7sr5enfe.apps.googleusercontent.com")
         .requestEmail()
         .build()
         
@@ -49,6 +50,12 @@ fun OnboardingScreen(
             account.idToken?.let { onGoogleSignIn(it) }
         } catch (e: ApiException) {
             // Handle error
+            android.widget.Toast.makeText(
+                context, 
+                "Google Sign-In failed (Code: ${e.statusCode})", 
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+            e.printStackTrace()
         }
     }
 
